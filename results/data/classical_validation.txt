@@ -1,0 +1,55 @@
+$ /home/aerocode476/Workspace/Projects/BQP-Candidate/.venv/bin/python check_package.py
+PASS  S symmetric, beta=0.0  (max|S-S^T|/max|S| = 3.37e-17)
+PASS  W @ ones == 0, beta=0.0  (max|W 1|/max|W| = 3.47e-16)
+PASS  S @ sqrt(m) == 0, beta=0.0  (|S sqrt(m)|/|sqrt(m)| = 2.96e-15)
+PASS  S symmetric, beta=0.2  (max|S-S^T|/max|S| = 6.06e-17)
+PASS  W @ ones == 0, beta=0.2  (max|W 1|/max|W| = 2.83e-16)
+PASS  S @ sqrt(m) == 0, beta=0.2  (|S sqrt(m)|/|sqrt(m)| = 2.84e-15)
+PASS  total area vs 4 pi^2 R r0, beta=0, 16x32  (relative difference -1.040e-02)
+PASS  total area vs 4 pi^2 R r0, beta=0, 32x64  (relative difference -2.607e-03)
+PASS  reference table reproduces reference_values.csv (8 rows)  (max abs difference 3.33e-16)
+ALL CHECKS PASSED
+
+$ /home/aerocode476/Workspace/Projects/BQP-Candidate/.venv/bin/python scripts/validate_classical.py
+CSV reproduction (fresh - shipped):
+row beta mesh s max_abs_column_delta
+1 0.0 8x16 0.1 2.220e-16
+  heat_fraction: computed=0.90343174862798248 shipped=0.90343174862798248 abs=0.000e+00 rel=0.000e+00
+  norm_retention: computed=0.72235879053528373 shipped=0.72235879053528351 abs=2.220e-16 rel=3.074e-16
+2 0.0 8x16 1.0 0.000e+00
+  heat_fraction: computed=0.32898839996641621 shipped=0.32898839996641621 abs=0.000e+00 rel=0.000e+00
+  norm_retention: computed=0.26690233238485833 shipped=0.26690233238485833 abs=0.000e+00 rel=0.000e+00
+3 0.0 16x32 0.1 2.220e-16
+  heat_fraction: computed=0.85886122860872194 shipped=0.85886122860872172 abs=2.220e-16 rel=2.585e-16
+  norm_retention: computed=0.59170917971761827 shipped=0.59170917971761838 abs=1.110e-16 rel=1.876e-16
+4 0.0 16x32 1.0 5.551e-17
+  heat_fraction: computed=0.25242880918568561 shipped=0.25242880918568567 abs=5.551e-17 rel=2.199e-16
+  norm_retention: computed=0.20592906147323131 shipped=0.20592906147323137 abs=5.551e-17 rel=2.696e-16
+5 0.2 8x16 0.1 0.000e+00
+  heat_fraction: computed=0.91414305050509959 shipped=0.91414305050509959 abs=0.000e+00 rel=0.000e+00
+  norm_retention: computed=0.76651295655772456 shipped=0.76651295655772456 abs=0.000e+00 rel=0.000e+00
+6 0.2 8x16 1.0 0.000e+00
+  heat_fraction: computed=0.35760718996842006 shipped=0.35760718996842006 abs=0.000e+00 rel=0.000e+00
+  norm_retention: computed=0.29196323313284067 shipped=0.29196323313284067 abs=0.000e+00 rel=0.000e+00
+7 0.2 16x32 0.1 3.331e-16
+  heat_fraction: computed=0.88453359681754506 shipped=0.88453359681754473 abs=3.331e-16 rel=3.765e-16
+  norm_retention: computed=0.63590612235165389 shipped=0.63590612235165389 abs=0.000e+00 rel=0.000e+00
+8 0.2 16x32 1.0 5.551e-17
+  heat_fraction: computed=0.29294065942337555 shipped=0.2929406594233756 abs=5.551e-17 rel=1.895e-16
+  norm_retention: computed=0.2269530222309433 shipped=0.22695302223094324 abs=5.551e-17 rel=2.446e-16
+
+Structural and physical checks:
+beta=0.0 mesh=8x16: symmetry_rel=3.217e-17; Ssqrt(m)_rel=6.858e-16; eig4_min=-1.001165e-15; eig4=[ 4.1091e-01  1.1616e-01  1.1616e-01 -1.0012e-15]; area_rel=-0.041033950785532736
+  initial: ||psi0||=1.07950252138; u0[0]=1; fixed-source Gaussian discrepancy=0.000e+00
+  quantities at s=.1: heat=0.903431748627982 direct_linear=0.903431748627982; norm_retention=0.722358790535284 direct=0.722358790535284
+beta=0.0 mesh=16x32: symmetry_rel=3.374e-17; Ssqrt(m)_rel=2.965e-15; eig4_min=7.427479e-15; eig4=[4.2294e-01 1.1504e-01 1.1504e-01 7.4275e-15]; area_rel=-0.010395372985605222
+  initial: ||psi0||=0.644641865205; u0[0]=1; fixed-source Gaussian discrepancy=0.000e+00
+  quantities at s=.1: heat=0.858861228608722 direct_linear=0.858861228608722; norm_retention=0.591709179717618 direct=0.591709179717618
+beta=0.2 mesh=8x16: symmetry_rel=3.233e-17; Ssqrt(m)_rel=7.315e-16; eig4_min=2.775558e-17; eig4=[4.0679e-01 1.1495e-01 1.1495e-01 2.7756e-17]; area_rel=n/a
+  initial: ||psi0||=0.915713111321; u0[0]=0.800737402917; fixed-source Gaussian discrepancy=0.000e+00
+  quantities at s=.1: heat=0.9141430505051 direct_linear=0.914143050505099; norm_retention=0.766512956557725 direct=0.766512956557725
+beta=0.2 mesh=16x32: symmetry_rel=6.063e-17; Ssqrt(m)_rel=2.841e-15; eig4_min=1.683624e-15; eig4=[4.1726e-01 1.1356e-01 1.1356e-01 1.6836e-15]; area_rel=n/a
+  initial: ||psi0||=0.565873180102; u0[0]=0.800737402917; fixed-source Gaussian discrepancy=0.000e+00
+  quantities at s=.1: heat=0.884533596817545 direct_linear=0.884533596817545; norm_retention=0.635906122351654 direct=0.635906122351654
+
+beta=.2 fixed-source check: X[0]=[4.2 0.  0. ], source=[4. 0. 0.], chordal_distance=0.2, Gaussian=0.800737402917
