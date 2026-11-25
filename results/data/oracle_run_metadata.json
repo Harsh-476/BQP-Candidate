@@ -1,0 +1,25 @@
+{
+  "framework": "PennyLane",
+  "device": "default.qubit",
+  "shots": null,
+  "optimizer": "PennyLane AdamOptimizer",
+  "adam_step_size": 0.04,
+  "restarts": 3,
+  "max_iterations": 200,
+  "depths": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "target_times": [
+    0.1,
+    0.5,
+    1.0
+  ],
+  "seed": 20261125,
+  "convergence": "gradient norm < 1e-4, or stable loss with gradient norm < 1e-3",
+  "fidelity": "1 - (1 - |<target|state>|^2), evaluated using PennyLane state QNode and Autograd",
+  "tangent_projection": "gauge-horizontal real McLachlan metric; SVD pseudoinverse rcond=1e-10",
+  "optimizer_is_oracle_not_training_trajectory": true
+}

@@ -95,6 +95,11 @@ def build() -> None:
     vq_short_map = {(r["beta"], r["n_theta"], r["depth"]): r for r in vq_short}
     dt_rows = read_csv("timestep_diagnostics.csv")
     decomp_rows = read_csv("hamiltonian_decomposition.csv")
+    oracle_rows = read_csv("oracle_expressibility.csv")
+    oracle_restarts = read_csv("oracle_restarts.csv")
+    tangent_rows = read_csv("tangent_space_diagnostics.csv")
+    alternative_rows = read_csv("alternative_ansatz_oracle.csv")
+    polish_rows = read_csv("oracle_polish.csv")
     max_heat_error = max(float(r["vqite_heat_abs_error"]) for r in vq)
     max_norm_error = max(float(r["vqite_norm_abs_error"]) for r in vq)
     max_condition = max(float(r["max_metric_condition"]) for r in vq)
@@ -103,6 +108,11 @@ def build() -> None:
     max_pauli_terms = max(int(r["pauli_terms"]) for r in decomp_rows)
     max_decomp_difference = max(float(r["pauli_sparse_abs_difference"]) for r in decomp_rows)
     max_pauli_coefficient = max(float(r["coefficient_max_abs"]) for r in decomp_rows)
+    oracle_converged = sum(r["converged"] == "True" for r in oracle_restarts)
+    polish_improved = sum(r["improved"] == "True" for r in polish_rows)
+    max_oracle_imag = max(abs(float(r["oracle_heat_fraction_imag"])) for r in oracle_rows)
+    max_vqite_oracle_imag = max(abs(float(r["vqite_heat_fraction_imag"])) for r in oracle_rows
+                                if r.get("vqite_trajectory_available") == "True")
     story = []
 
     # Main report page 1: classical baseline first, as required by the assignment.
@@ -146,14 +156,14 @@ def build() -> None:
     story += [p("4. Alternative and conclusion", styles["AppendixX"]),
               p("The tested alternative is implicit Euler, (I+dt S)psi_(k+1)=psi_k, solved by sparse direct linear solves. On beta=0, mesh 8x16, s=1, reducing dt from 0.1 to 0.0125 lowers heat error from 0.02119 to 0.00272 and norm error from 0.00778 to 0.00096. On beta=0.2 the corresponding errors fall from 0.02083/0.00878 to 0.00270/0.00108.", body)]
     ts = [["method", "beta", "dt", "heat abs. error", "norm abs. error", "runtime (s)"]]
-    for method in ("implicit_euler", "vqite_depth1"):
+    for method in ("implicit_euler", "vqite_depth1", "vqite_depth2"):
         for r in dt_rows:
-            if r["method"] == method and float(r["beta"]) == 0 and float(r["dt"]) in (.1, .0125, .05, .01):
+            if r["method"] == method and float(r["beta"]) == 0 and float(r["dt"]) in (.1, .0125, .05, .025, .01):
                 ts.append([method, f"{float(r['beta']):.1f}", r["dt"],
                            f"{float(r['heat_abs_error']):.4f}", f"{float(r['norm_abs_error']):.4f}",
                            f"{float(r['runtime_seconds']):.3f}"])
     story += [table(ts, [1.25*inch, .5*inch, .55*inch, 1.15*inch, 1.15*inch, .8*inch], 7),
-              Spacer(1, 7), p(f"For VQITE depth 1 on beta=0, the s=1 heat error changes from {next(float(r['heat_abs_error']) for r in dt_rows if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.05):.4f} at dt=0.05 to {next(float(r['heat_abs_error']) for r in dt_rows if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.01):.4f} at dt=0.01. The current values distinguish variational error from time-step error.", body),
+              Spacer(1, 7), p(f"For depth 1 at beta=0, state fidelity changes from {next(float(r['fidelity_to_exact']) for r in dt_rows if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.05):.4f} at dt=0.05 to {next(float(r['fidelity_to_exact']) for r in dt_rows if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.01):.4f} at dt=0.01. For depth 2 it changes from {next(float(r['fidelity_to_exact']) for r in dt_rows if r['method']=='vqite_depth2' and float(r['beta'])==0 and float(r['dt'])==.05):.4f} to {next(float(r['fidelity_to_exact']) for r in dt_rows if r['method']=='vqite_depth2' and float(r['beta'])==0 and float(r['dt'])==.025):.4f} as dt is halved. These changes help separate time-discretization error from the variational trajectory error.", body),
               image("alternative_comparison.png", 6.95*inch, 2.78*inch),
               p("The implicit-Euler alternative is much more accurate on these small cases and ran substantially faster in this CPU simulator comparison. Reported simulator wall time is separate from gate count, resource depth, trainable parameters, and Pauli-term count. No quantum advantage is demonstrated. PennyLane default.qubit uses analytic statevector simulation, which scales exponentially. Physical amplitude-state preparation, measurements, and hardware execution are excluded.", body), PageBreak()]
 
@@ -172,6 +182,28 @@ def build() -> None:
               p(f"qml.pauli_decompose produced at most {max_pauli_terms} terms; the longest decomposition took {max_decomp_seconds:.3f} s. The 7- and 9-qubit Hilbert spaces have upper bounds of 16,384 and 262,144 Pauli words. Maximum coefficient magnitude is {max_pauli_coefficient:.4g}; maximum Pauli-versus-sparse expectation discrepancy is {max_decomp_difference:.3g}. Production VQITE uses the sparse representation to avoid repeated Pauli-term traversal. Coefficient norms and sparse-density information are in the companion CSV.", body),
               image("hamiltonian_decomposition.png", 6.95*inch, 2.78*inch),
               p("Simulator wall time is reported separately from Pauli-term count, parameter count, PennyLane resource depth, and device executions. State-preparation synthesis and hardware execution are excluded; no quantum advantage is claimed.", body)]
+
+    story += [PageBreak(), p("Appendix D. Oracle ansatz expressibility", styles["AppendixX"]),
+              p(f"At each target time, PennyLane Adam optimized state fidelity independently from three seeded random starts for each depth. Across {len(oracle_restarts)} random restarts, {oracle_converged} met the stated convergence criterion; a separate continuation improved {polish_improved} case bests. Mean and standard deviation across random restarts are shown in the Markdown report and CSV; the curves show the best fitted fidelity after any continuation.", body),
+              image("oracle_fidelity_vs_depth.png", 6.85*inch, 2.45*inch),
+              image("oracle_fidelity_vs_time.png", 6.85*inch, 2.45*inch),
+              p("Targets are SciPy matrix-exponential states normalized before comparison. The circuit starts from the same PennyLane StatePrep as VQITE. Global-phase-aligned state errors and optimizer details are recorded per case.", small), PageBreak(),
+              p("Appendix E. Trajectory and tangent diagnostics", styles["AppendixX"]),
+              image("vqite_oracle_exact_fidelity.png", 6.85*inch, 2.65*inch),
+              image("tangent_residual_vs_time.png", 6.85*inch, 2.65*inch),
+              p(f"The exact classical heat ratio is real; maximum imaginary heat-ratio residuals are {max_oracle_imag:.3g} for the oracle states and {max_vqite_oracle_imag:.3g} for VQITE. Tangent residuals use gauge-horizontal derivatives, the real McLachlan metric, and SVD rank truncation. Depth-1 and depth-2 timestep fidelities are in `results/data/timestep_diagnostics.csv` to assess integration sensitivity separately.", body), PageBreak(),
+              p("Appendix F. Alternative entanglement connectivity", styles["AppendixX"]),
+              p("On beta=0.2, mesh 16x32 at s=0.5 and 1.0, the same PennyLane optimizer and restart protocol compared the ring ansatz against all-to-all IsingZZ entanglement. The all-to-all variant uses more trainable parameters per layer. Results are exploratory; optimizer convergence status is retained in the table.", body)]
+    alt_table = [["s", "depth", "ring p", "ring F", "all-to-all p", "all-to-all F", "converged"]]
+    for alt in sorted(alternative_rows, key=lambda x: (float(x["target_s"]), int(x["depth"]))):
+        base = next(r for r in oracle_rows if float(r["beta"]) == .2 and int(r["n_theta"]) == 16
+                    and float(r["target_s"]) == float(alt["target_s"]) and int(r["depth"]) == int(alt["depth"]))
+        alt_table.append([f"{float(alt['target_s']):.1f}", alt["depth"], base["parameters"],
+                          f"{float(base.get('polish_fidelity') or base['best_fidelity']):.5f}", alt["parameters"],
+                          f"{float(alt.get('polish_fidelity') or alt['best_fidelity']):.5f}", str(alt.get("polish_converged", alt.get("best_converged", False)))])
+    story += [table(alt_table, [.45*inch, .5*inch, .7*inch, .85*inch, 1.05*inch, .95*inch, .8*inch], 7),
+              Spacer(1, 8), image("alternative_connectivity_oracle.png", 6.85*inch, 3.6*inch),
+              p("Higher connectivity did not consistently improve oracle fidelity in these cases. The original ring ansatz remains the primary family; no alternative is selected on this evidence.", body)]
 
     doc = SimpleDocTemplate(str(OUT), pagesize=letter, rightMargin=.55*inch,
                             leftMargin=.55*inch, topMargin=.5*inch, bottomMargin=.58*inch,

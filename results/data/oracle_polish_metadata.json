@@ -1,0 +1,7 @@
+{
+  "optimizer": "PennyLane AdamOptimizer continuation",
+  "step_size": 0.04,
+  "max_additional_iterations": 300,
+  "convergence": "gradient norm < 1e-4, or stable loss with gradient norm < 1e-3",
+  "runs": 56
+}

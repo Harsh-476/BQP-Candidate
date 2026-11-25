@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import numpy as np
+import pennylane as qml
 from scipy.sparse.linalg import eigsh
 
 from shell_mesh import build_mesh
@@ -11,6 +12,7 @@ from bqp.alternatives import evolve_implicit_euler
 from bqp.mclachlan import metric_and_force, solve_metric
 from bqp.integrator import evolve_vqite
 from bqp.operator_representation import decompose_mesh_operator
+from bqp.expressibility import make_fidelity_objective, tangent_projection
 from bqp.observables import heat_fraction, norm_retention_from_energies
 from bqp.state_preparation import normalize_initial_amplitudes, phase_aligned_error
 
@@ -138,6 +140,29 @@ def test_pauli_expectation_gradient_uses_pennylane_backprop():
         minus[i] -= eps
         fd = (ansatz.energy(plus) - ansatz.energy(minus)) / (2 * eps)
         assert np.isclose(grad[i], fd, atol=1e-7)
+
+
+def test_oracle_fidelity_objective_and_gauge_fixed_tangent_projection():
+    phi0, _, _ = normalize_initial_amplitudes(np.array([.8, .6]))
+    S = np.diag([0.0, 1.0])
+    ansatz = HardwareEfficientAnsatz(phi0, 1, S)
+    theta = np.array([.1, -.08])
+    target = np.array([.75, np.sqrt(1 - .75**2)], dtype=complex)
+    objective = make_fidelity_objective(ansatz, target)
+    ptheta = qml.numpy.array(theta, requires_grad=True)
+    gradient = qml.grad(objective)(ptheta)
+    eps = 1e-6
+    plus, minus = theta.copy(), theta.copy()
+    plus[0] += eps
+    minus[0] -= eps
+    finite_difference = (float(objective(plus)) - float(objective(minus))) / (2 * eps)
+    assert np.isclose(float(gradient[0]), finite_difference, atol=1e-7)
+
+    state = ansatz.state(theta)
+    result = tangent_projection(ansatz, theta, state, S, target_state=target)
+    assert 0.0 <= result["relative_tangent_residual"] <= 1.0 + 1e-10
+    assert result["effective_rank"] > 0
+    assert result["parameter_count"] == ansatz.n_parameters
 
 
 def test_complex_heat_fraction_uses_linear_amplitudes():

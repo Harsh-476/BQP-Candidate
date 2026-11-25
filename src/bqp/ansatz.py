@@ -17,7 +17,7 @@ class HardwareEfficientAnsatz:
 
     def __init__(self, initial_state: np.ndarray, depth: int, operator,
                  hamiltonian=None, energy_diff_method: str | None = None,
-                 seed: int = 7):
+                 seed: int = 7, connectivity: str = "ring"):
         if depth < 1:
             raise ValueError("depth must be at least one")
         state = np.asarray(initial_state, dtype=np.complex128)
@@ -35,9 +35,15 @@ class HardwareEfficientAnsatz:
         self.state_dimension = 1 << self.n_qubits
         self.depth = int(depth)
         self.seed = int(seed)
-        self.edges = ([(q, q + 1) for q in range(self.n_qubits - 1)]
-                      if self.n_qubits < 3 else
-                      [(q, (q + 1) % self.n_qubits) for q in range(self.n_qubits)])
+        if connectivity not in {"ring", "all_to_all"}:
+            raise ValueError("connectivity must be 'ring' or 'all_to_all'")
+        self.connectivity = connectivity
+        if connectivity == "all_to_all":
+            self.edges = [(q, r) for q in range(self.n_qubits) for r in range(q + 1, self.n_qubits)]
+        else:
+            self.edges = ([(q, q + 1) for q in range(self.n_qubits - 1)]
+                          if self.n_qubits < 3 else
+                          [(q, (q + 1) % self.n_qubits) for q in range(self.n_qubits)])
         self.n_parameters = self.depth * (2 * self.n_qubits + len(self.edges))
         self.gate_count = self.depth * (2 * self.n_qubits + len(self.edges))
         edge_layers = 1 if len(self.edges) <= 1 else (2 if self.n_qubits % 2 == 0 else 3)
@@ -126,6 +132,7 @@ class HardwareEfficientAnsatz:
         resources = specs.resources
         return {
             "device": self.device_name,
+            "connectivity": self.connectivity,
             "ansatz_depth": self.depth,
             "logical_gate_depth": self.logical_ansatz_depth,
             "trainable_parameters": self.n_parameters,

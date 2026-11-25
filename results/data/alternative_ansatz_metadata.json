@@ -1,0 +1,19 @@
+{
+  "structure": "same PennyLane RY/RZ layers with all-to-all IsingZZ edges",
+  "device": "default.qubit",
+  "shots": null,
+  "optimizer": "PennyLane AdamOptimizer",
+  "step_size": 0.04,
+  "restarts": 3,
+  "max_iterations": 200,
+  "targets": [
+    0.5,
+    1.0
+  ],
+  "beta": 0.2,
+  "mesh": [
+    16,
+    32
+  ],
+  "seed": 20261125
+}
