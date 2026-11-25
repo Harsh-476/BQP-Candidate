@@ -4,12 +4,13 @@ from __future__ import annotations
 import time
 
 import numpy as np
+import pennylane as qml
 
 from .mclachlan import metric_and_force, solve_metric
 from .observables import heat_fraction, norm_retention_from_energies
 
 
-def evolve_vqite(ansatz, operator, initial_theta: np.ndarray, xyz: np.ndarray,
+def evolve_vqite(ansatz, initial_theta: np.ndarray, xyz: np.ndarray,
                  masses: np.ndarray, source: np.ndarray, target_time: float,
                  dt: float, solver: str = "truncated_svd", rcond: float = 1e-10,
                  regularization: float = 1e-8) -> dict:
@@ -23,20 +24,24 @@ def evolve_vqite(ansatz, operator, initial_theta: np.ndarray, xyz: np.ndarray,
     energies, fractions, imag_parts, states = [], [], [], []
     diagnostics = []
     start = time.perf_counter()
-    for k, t in enumerate(times):
-        state = ansatz.state(theta)
-        deriv = ansatz.derivatives(theta)
-        metric, force, energy = metric_and_force(state, deriv, operator)
-        hf, imag = heat_fraction(xyz, masses, state, source)
-        states.append(state)
-        energies.append(energy)
-        fractions.append(hf)
-        imag_parts.append(imag)
-        if k < steps:
-            velocity, diag = solve_metric(metric, force, solver, rcond, regularization)
-            diag["time"] = float(t)
-            diagnostics.append(diag)
-            theta = theta + dt * velocity
+    tracker = qml.Tracker(ansatz.device)
+    with tracker:
+        for k, t in enumerate(times):
+            state = ansatz.state(theta)
+            deriv = ansatz.derivatives(theta)
+            energy = ansatz.energy(theta)
+            energy_gradient = ansatz.energy_gradient(theta)
+            metric, force, energy = metric_and_force(state, deriv, energy, energy_gradient)
+            hf, imag = heat_fraction(xyz, masses, state, source)
+            states.append(state)
+            energies.append(energy)
+            fractions.append(hf)
+            imag_parts.append(imag)
+            if k < steps:
+                velocity, diag = solve_metric(metric, force, solver, rcond, regularization)
+                diag["time"] = float(t)
+                diagnostics.append(diag)
+                theta = theta + dt * velocity
     runtime = time.perf_counter() - start
     energies = np.asarray(energies)
     return {
@@ -44,5 +49,6 @@ def evolve_vqite(ansatz, operator, initial_theta: np.ndarray, xyz: np.ndarray,
         "heat_fraction": np.asarray(fractions), "heat_fraction_imag": np.asarray(imag_parts),
         "norm_retention": norm_retention_from_energies(times, energies),
         "diagnostics": diagnostics, "runtime_seconds": runtime,
+        "device_executions": int(tracker.totals.get("executions", 0)),
         "final_parameters": theta, "n_steps": steps,
     }

@@ -4,16 +4,25 @@ from __future__ import annotations
 import numpy as np
 
 
-def metric_and_force(state: np.ndarray, derivatives: np.ndarray, operator) -> tuple[np.ndarray, np.ndarray, float]:
+def metric_and_force(state: np.ndarray, derivatives: np.ndarray, energy: float,
+                     energy_gradient: np.ndarray) -> tuple[np.ndarray, np.ndarray, float]:
+    """Construct McLachlan A,C from PennyLane QNode outputs.
+
+    ``state`` and ``derivatives`` are returned by the PennyLane state QNode and
+    its Autograd Jacobian. The energy and its derivative come from PennyLane's
+    sparse-Hamiltonian expectation QNode and parameter-shift gradient.
+    """
     state = np.asarray(state, dtype=np.complex128)
     derivatives = np.asarray(derivatives, dtype=np.complex128)
-    s_state = operator @ state
-    energy = float(np.real(np.vdot(state, s_state)))
+    energy = float(np.real(energy))
+    energy_gradient = np.asarray(energy_gradient, dtype=float)
     tangent_overlap = derivatives.conj() @ state
-    tangent_s = derivatives.conj() @ s_state
     gram = derivatives.conj() @ derivatives.T
     metric = np.real(gram - np.outer(tangent_overlap, tangent_overlap.conj()))
-    force = np.real(tangent_s - tangent_overlap * energy)
+    # For a normalized circuit state, d<E>/dtheta_i=2 Re<d_i|S|phi>.
+    # The projected gauge correction is retained explicitly for numerical
+    # accuracy, using Re<d_i|phi> from the PennyLane state Jacobian.
+    force = 0.5 * energy_gradient - np.real(tangent_overlap) * energy
     return (metric + metric.T) / 2, force, energy
 
 

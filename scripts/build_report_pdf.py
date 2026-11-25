@@ -94,6 +94,15 @@ def build() -> None:
     vq_short = [r for r in rows if float(r["target_s"]) == .1]
     vq_short_map = {(r["beta"], r["n_theta"], r["depth"]): r for r in vq_short}
     dt_rows = read_csv("timestep_diagnostics.csv")
+    decomp_rows = read_csv("hamiltonian_decomposition.csv")
+    max_heat_error = max(float(r["vqite_heat_abs_error"]) for r in vq)
+    max_norm_error = max(float(r["vqite_norm_abs_error"]) for r in vq)
+    max_condition = max(float(r["max_metric_condition"]) for r in vq)
+    max_heat_imag = max(float(r["vqite_heat_imag_abs"]) for r in rows)
+    max_decomp_seconds = max(float(r["decomposition_seconds"]) for r in decomp_rows)
+    max_pauli_terms = max(int(r["pauli_terms"]) for r in decomp_rows)
+    max_decomp_difference = max(float(r["pauli_sparse_abs_difference"]) for r in decomp_rows)
+    max_pauli_coefficient = max(float(r["coefficient_max_abs"]) for r in decomp_rows)
     story = []
 
     # Main report page 1: classical baseline first, as required by the assignment.
@@ -107,11 +116,12 @@ def build() -> None:
             baseline.append([row["beta"], f"{row['n_theta']}x{row['n_phi']}", row["s"],
                              f"{float(row['heat_fraction']):.8f}", f"{float(row['norm_retention']):.8f}"])
     story += [table(baseline, [0.6*inch, 0.75*inch, .45*inch, 1.25*inch, 1.25*inch], 7.4),
-              Spacer(1, 6), p("The source is intentionally not moved with the deformed surface. The initial classical psi0 is unnormalized; the quantum statevector uses psi0/||psi0|| and retains ||psi0|| as a separate scale.", body), PageBreak()]
+              Spacer(1, 6), p("The source is intentionally not moved with the deformed surface. The classical psi0 remains unnormalized; PennyLane StatePrep receives psi0/||psi0||, while ||psi0|| is retained separately in the experiment data.", body), PageBreak()]
 
     # Main report page 2: method and trajectories.
     story += [p("2. Variational method", styles["AppendixX"]),
-              p("For the normalized state, d|phi>/ds=-(S-<S>)|phi>. The McLachlan metric and force use the assignment definitions and A theta_dot=-C. Exact NumPy statevector simulation applies depth-1/2 Ry/Rz/RZZ layers to the amplitude-encoded initial vector. All gates are identity at zero parameters. State derivatives use the state-vector parameter-shift rule, the metric is solved by truncated SVD, and explicit Euler advances parameters.", body),
+              p("For the normalized state, d|phi>/ds=-(S-<S>)|phi>. PennyLane 0.45.1 QNodes on default.qubit prepare the normalized classical state with qml.StatePrep, then apply native qml.RY, qml.RZ, and qml.IsingZZ gates in depth-1/2 layers. State derivatives use PennyLane Autograd backpropagation on real and imaginary QNode outputs; production Hamiltonian expectation derivatives use PennyLane parameter-shift on a SparseHamiltonian QNode. The McLachlan metric uses those QNode derivatives, A theta_dot=-C is solved by truncated SVD, and explicit Euler advances parameters. At zero angles the ansatz returns the prepared initial state.", body),
+              p("PennyLane qml.pauli_decompose converts the sparse mesh operator to a Pauli Hamiltonian, and its expectation is checked against a PennyLane SparseHamiltonian expectation. VQITE uses SparseHamiltonian because repeated Pauli-sum evaluation was too costly. Decomposition term counts, coefficient statistics, and runtime are recorded separately. StatePrep synthesis and physical gate cost are idealized and excluded.", body),
               p("The heat fraction is the real part of the required linear ratio sum_near sqrt(m_i)phi_i / sum_all sqrt(m_i)phi_i; the imaginary part is tracked. Norm retention is reconstructed by exp(-integral <S> ds), not from the normalized statevector norm. State comparisons remove global phase.", body),
               image("trajectory_heat.png", 7.0*inch, 2.88*inch),
               p("Heat fraction trajectories, 8x16 mesh. Depth-2 oscillations include excursions outside [0,1], exposing ansatz and metric instability.", styles["CaptionX"]),
@@ -121,15 +131,16 @@ def build() -> None:
     # Main report page 3: both beta values, meshes, depths and both target times.
     story += [p("3. Accuracy and scaling", styles["AppendixX"]),
               p("The assignment leaves exact mesh sizes, depths, time steps, accuracy thresholds, and cost units open. The experiments use beta=0 and 0.2; supplied meshes 8x16 and 16x32; depths 1 and 2; dt=0.05; and target times s=0.1 and 1.0.", body)]
-    data = [["beta", "mesh", "depth", "parameters", "heat err.\ns=.1", "norm err.\ns=.1", "heat err.\ns=1", "norm err.\ns=1"]]
+    data = [["beta", "mesh", "depth", "params", "Pauli\nterms", "QML\ndepth", "heat .1", "norm .1", "heat 1", "norm 1"]]
     for r in sorted(vq, key=lambda x: (float(x["beta"]), int(x["n_theta"]), int(x["depth"]))):
         r0 = vq_short_map[(r["beta"], r["n_theta"], r["depth"])]
         data.append([f"{float(r['beta']):.1f}", f"{r['n_theta']}x{r['n_phi']}", r["depth"], r["parameters"],
+                     r["hamiltonian_pauli_terms"], r["pennylane_resource_depth_including_stateprep"],
                      f"{float(r0['vqite_heat_abs_error']):.3f}", f"{float(r0['vqite_norm_abs_error']):.3f}",
                      f"{float(r['vqite_heat_abs_error']):.3f}", f"{float(r['vqite_norm_abs_error']):.3f}"])
-    story += [table(data, [.42*inch, .62*inch, .38*inch, .62*inch, .86*inch, .86*inch, .86*inch, .86*inch], 6.3),
+    story += [table(data, [.36*inch, .58*inch, .30*inch, .38*inch, .51*inch, .48*inch, .55*inch, .55*inch, .55*inch, .55*inch], 5.8),
               Spacer(1, 8), image("error_vs_depth.png", 7.0*inch, 2.75*inch),
-              p("Endpoint errors are non-monotonic with depth. The best combined s=1 case still has norm-retention error 0.206; maximum absolute errors are 0.315 (heat) and 0.279 (norm).", body), PageBreak()]
+              p(f"Endpoint errors are non-monotonic with depth. At s=1, maximum absolute errors are {max_heat_error:.3f} (heat) and {max_norm_error:.3f} (norm); maximum raw metric condition number is {max_condition:.2e}, and maximum absolute imaginary heat-ratio component is {max_heat_imag:.3g}.", body), PageBreak()]
 
     # Main report page 4: alternative, timestep and claims.
     story += [p("4. Alternative and conclusion", styles["AppendixX"]),
@@ -142,21 +153,25 @@ def build() -> None:
                            f"{float(r['heat_abs_error']):.4f}", f"{float(r['norm_abs_error']):.4f}",
                            f"{float(r['runtime_seconds']):.3f}"])
     story += [table(ts, [1.25*inch, .5*inch, .55*inch, 1.15*inch, 1.15*inch, .8*inch], 7),
-              Spacer(1, 7), p("For VQITE depth 1 on beta=0, the s=1 heat error only changes from 0.07899 at dt=0.05 to 0.07506 at dt=0.01; norm error remains about 0.14865. This indicates dominant ansatz/variational error, not time-discretization error. The maximum raw metric condition number is 2.79e34, and the maximum absolute imaginary component of the heat ratio over saved trajectories is 0.398.", body),
+              Spacer(1, 7), p(f"For VQITE depth 1 on beta=0, the s=1 heat error changes from {next(float(r['heat_abs_error']) for r in dt_rows if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.05):.4f} at dt=0.05 to {next(float(r['heat_abs_error']) for r in dt_rows if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.01):.4f} at dt=0.01. The current values distinguish variational error from time-step error.", body),
               image("alternative_comparison.png", 6.95*inch, 2.78*inch),
-              p("The implicit-Euler alternative is much more accurate on these small cases and ran substantially faster in this CPU statevector comparison. No quantum advantage is demonstrated. Exact statevector simulation scales exponentially, and physical amplitude-state preparation, measurements, and hardware noise are excluded.", body), PageBreak()]
+              p("The implicit-Euler alternative is much more accurate on these small cases and ran substantially faster in this CPU simulator comparison. Reported simulator wall time is separate from gate count, resource depth, trainable parameters, and Pauli-term count. No quantum advantage is demonstrated. PennyLane default.qubit uses analytic statevector simulation, which scales exponentially. Physical amplitude-state preparation, measurements, and hardware execution are excluded.", body), PageBreak()]
 
     # Supporting appendix pages.
     story += [p("Appendix A. Mesh, parameter and runtime scaling", styles["AppendixX"]),
               image("error_vs_mesh.png", 6.95*inch, 2.78*inch),
               image("parameters_vs_qubits.png", 3.3*inch, 2.45*inch),
               image("runtime_vs_mesh.png", 3.3*inch, 2.45*inch),
-              p("For 7 and 9 qubits, the implemented parameter counts are 21/42 and 27/54 at depths 1/2. Exact-statevector runtimes include circuit evaluations and dense state operations but omit state preparation and measurements.", body), PageBreak(),
+              p("For 7 and 9 qubits, the implemented parameter counts are 21/42 and 27/54 at depths 1/2. PennyLane qml.specs resource depth and device execution counts are recorded separately from wall time. The ideal StatePrep operation is present in the QNode resources, but physical synthesis and preparation costs are not modeled.", body), PageBreak(),
               p("Appendix B. Numerical diagnostics", styles["AppendixX"]),
               image("metric_diagnostics.png", 6.95*inch, 2.78*inch),
               image("beta_comparison.png", 6.95*inch, 2.78*inch),
               p("S was symmetric to relative errors below 6.1e-17. The null-vector residual ||S sqrt(m)||/||sqrt(m)|| was below 2.9e-15. The smallest four algebraic eigenvalues contained the expected single zero mode and no materially negative eigenvalue. The beta=0 mesh-area errors against 4 pi^2 R are -4.103% (8x16), -1.040% (16x32), and -0.261% (32x64). The latter two meet the supplied checker tolerances.", body),
-              p("Reproduction: `.venv/bin/python scripts/reproduce_all.py`. The full row-wise CSV comparison and checks are in `results/data/classical_validation.txt`; all trajectory data and solver diagnostics are saved in `results/data/`.", small)]
+              p("Reproduction: `.venv/bin/python scripts/reproduce_all.py`. The full row-wise CSV comparison and checks are in `results/data/classical_validation.txt`; all trajectory data and solver diagnostics are saved in `results/data/`.", small), PageBreak(),
+              p("Appendix C. PennyLane Hamiltonian decomposition", styles["AppendixX"]),
+              p(f"qml.pauli_decompose produced at most {max_pauli_terms} terms; the longest decomposition took {max_decomp_seconds:.3f} s. The 7- and 9-qubit Hilbert spaces have upper bounds of 16,384 and 262,144 Pauli words. Maximum coefficient magnitude is {max_pauli_coefficient:.4g}; maximum Pauli-versus-sparse expectation discrepancy is {max_decomp_difference:.3g}. Production VQITE uses the sparse representation to avoid repeated Pauli-term traversal. Coefficient norms and sparse-density information are in the companion CSV.", body),
+              image("hamiltonian_decomposition.png", 6.95*inch, 2.78*inch),
+              p("Simulator wall time is reported separately from Pauli-term count, parameter count, PennyLane resource depth, and device executions. State-preparation synthesis and hardware execution are excluded; no quantum advantage is claimed.", body)]
 
     doc = SimpleDocTemplate(str(OUT), pagesize=letter, rightMargin=.55*inch,
                             leftMargin=.55*inch, topMargin=.5*inch, bottomMargin=.58*inch,

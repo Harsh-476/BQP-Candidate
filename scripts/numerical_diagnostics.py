@@ -17,7 +17,8 @@ from shell_reference import X_SRC, quantities
 from bqp.ansatz import HardwareEfficientAnsatz
 from bqp.alternatives import evolve_implicit_euler
 from bqp.integrator import evolve_vqite
-from bqp.state_preparation import amplitude_encode
+from bqp.state_preparation import normalize_initial_amplitudes
+from bqp.operator_representation import decompose_mesh_operator
 
 
 def main() -> None:
@@ -35,10 +36,12 @@ def main() -> None:
                          "heat_abs_error": abs(alt["heat_fraction"][-1] - rh),
                          "norm_abs_error": abs(alt["norm_retention"][-1] - rn),
                          "runtime_seconds": alt["runtime_seconds"]})
-        phi0, _, _ = amplitude_encode(psi0)
-        ansatz = HardwareEfficientAnsatz(phi0, 1)
+        phi0, _, _ = normalize_initial_amplitudes(psi0)
+        pauli_h, decomposition = decompose_mesh_operator(S, phi0, int(np.ceil(np.log2(len(psi0)))))
+        ansatz = HardwareEfficientAnsatz(
+            phi0, 1, S, hamiltonian=None, energy_diff_method="parameter-shift")
         for dt in (.05, .025, .01):
-            vq = evolve_vqite(ansatz, S, np.zeros(ansatz.n_parameters), X, m, X_SRC, 1.0, dt)
+            vq = evolve_vqite(ansatz, np.zeros(ansatz.n_parameters), X, m, X_SRC, 1.0, dt)
             rows.append({"method": "vqite_depth1", "beta": beta, "mesh": "8x16",
                          "depth": 1, "dt": dt, "target_s": 1.0,
                          "heat_abs_error": abs(vq["heat_fraction"][-1] - rh),

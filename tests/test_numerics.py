@@ -10,8 +10,9 @@ from bqp.ansatz import HardwareEfficientAnsatz
 from bqp.alternatives import evolve_implicit_euler
 from bqp.mclachlan import metric_and_force, solve_metric
 from bqp.integrator import evolve_vqite
+from bqp.operator_representation import decompose_mesh_operator
 from bqp.observables import heat_fraction, norm_retention_from_energies
-from bqp.state_preparation import amplitude_encode, phase_aligned_error
+from bqp.state_preparation import normalize_initial_amplitudes, phase_aligned_error
 
 
 def test_mesh_periodicity_and_source_geometry():
@@ -45,20 +46,26 @@ def test_initial_state_is_unnormalized_and_fixed_source():
 
 def test_amplitude_encoding_and_global_phase():
     v = np.array([1, 2, 3], dtype=float)
-    phi, scale, nq = amplitude_encode(v)
-    assert nq == 2 and phi.shape == (4,)
+    phi, scale, nq = normalize_initial_amplitudes(v)
+    assert nq == 2 and phi.shape == (3,)
     assert np.isclose(scale, np.linalg.norm(v))
-    assert np.allclose(phi[:3], v / scale) and phi[3] == 0
+    assert np.allclose(phi, v / scale)
     assert np.isclose(np.linalg.norm(phi), 1)
-    assert phase_aligned_error(phi, phi * np.exp(0.42j)) < 1e-12
+    qstate = HardwareEfficientAnsatz(phi, 1, np.eye(3)).state(np.zeros(5))
+    assert np.allclose(qstate, np.r_[phi, 0.0])
+    assert phase_aligned_error(qstate, qstate * np.exp(0.42j)) < 1e-12
 
 
 def test_ansatz_zero_parameters_preserve_state_and_derivatives():
-    initial, _, _ = amplitude_encode(np.array([1.0, .4, .2, .1]))
-    ansatz = HardwareEfficientAnsatz(initial, depth=2)
+    initial, _, _ = normalize_initial_amplitudes(np.array([1.0, .4, .2, .1]))
+    ansatz = HardwareEfficientAnsatz(initial, depth=2, operator=np.eye(4))
     theta = np.zeros(ansatz.n_parameters)
     state = ansatz.state(theta)
     assert np.allclose(state, initial)
+    assert np.isclose(np.linalg.norm(state), 1.0)
+    resources = ansatz.circuit_resources()
+    assert resources["device"] == "default.qubit"
+    assert {"RY", "RZ", "IsingZZ", "StatePrep"}.issubset(resources["pennylane_gate_counts"])
     derivatives = ansatz.derivatives(theta)
     eps = 1e-6
     for i in (0, 1, ansatz.n_parameters - 1):
@@ -70,12 +77,14 @@ def test_ansatz_zero_parameters_preserve_state_and_derivatives():
 
 
 def test_mclachlan_force_sign_and_solver_diagnostics():
-    initial, _, _ = amplitude_encode(np.array([1.0, .3, .2, .1]))
-    ansatz = HardwareEfficientAnsatz(initial, 1)
+    initial, _, _ = normalize_initial_amplitudes(np.array([1.0, .3, .2, .1]))
+    operator = np.diag([0.0, .3, .7, 1.1])
+    ansatz = HardwareEfficientAnsatz(initial, 1, operator)
     theta = np.linspace(.02, .13, ansatz.n_parameters)
     state, deriv = ansatz.state(theta), ansatz.derivatives(theta)
-    operator = np.diag([0.0, .3, .7, 1.1])
-    A, C, energy = metric_and_force(state, deriv, operator)
+    energy = ansatz.energy(theta)
+    energy_grad = ansatz.energy_gradient(theta)
+    A, C, energy = metric_and_force(state, deriv, energy, energy_grad)
     # Independent construction directly from the defining projected expressions.
     for i in range(len(C)):
         ov = np.vdot(deriv[i], state)
@@ -91,10 +100,10 @@ def test_mclachlan_force_sign_and_solver_diagnostics():
 
 
 def test_vqite_sign_against_exact_one_qubit_imaginary_time():
-    phi0, _, _ = amplitude_encode(np.array([.8, .6]))
-    ansatz = HardwareEfficientAnsatz(phi0, 1)
+    phi0, _, _ = normalize_initial_amplitudes(np.array([.8, .6]))
     S = np.diag([0., 1.])
-    result = evolve_vqite(ansatz, S, np.zeros(ansatz.n_parameters),
+    ansatz = HardwareEfficientAnsatz(phi0, 1, S)
+    result = evolve_vqite(ansatz, np.zeros(ansatz.n_parameters),
                           np.array([[0., 0., 0.], [2., 0., 0.]]),
                           np.ones(2), np.zeros(3), .2, .001)
     exact = np.exp(-.2 * np.diag(S)) * phi0
@@ -102,6 +111,33 @@ def test_vqite_sign_against_exact_one_qubit_imaginary_time():
     assert phase_aligned_error(exact, result["states"][-1]) < 2e-3
     exact_norm = np.linalg.norm(np.exp(-.2 * np.diag(S)) * phi0)
     assert abs(result["norm_retention"][-1] - exact_norm) < 1e-4
+    assert result["device_executions"] > 0
+
+
+def test_pennylane_pauli_decomposition_matches_sparse_expectation():
+    operator = np.diag([0., .5, 1., 1.5])
+    phi, _, _ = normalize_initial_amplitudes(np.array([1., .4, .2, .1]))
+    _, stats = decompose_mesh_operator(operator, phi, 2)
+    assert stats["pauli_terms"] <= stats["pauli_term_upper_bound"]
+    assert stats["pauli_sparse_abs_difference"] < 1e-12
+    assert stats["decomposition_seconds"] >= 0
+
+
+def test_pauli_expectation_gradient_uses_pennylane_backprop():
+    S = np.diag([0.0, .5, 1.0, 1.5])
+    phi, _, _ = normalize_initial_amplitudes(np.array([1., .4, .2, .1]))
+    pauli_h, _ = decompose_mesh_operator(S, phi, 2)
+    ansatz = HardwareEfficientAnsatz(phi, 1, S, hamiltonian=pauli_h,
+                                     energy_diff_method="backprop")
+    theta = np.linspace(.03, .2, ansatz.n_parameters)
+    grad = ansatz.energy_gradient(theta)
+    eps = 1e-6
+    for i in (0, len(theta) - 1):
+        plus, minus = theta.copy(), theta.copy()
+        plus[i] += eps
+        minus[i] -= eps
+        fd = (ansatz.energy(plus) - ansatz.energy(minus)) / (2 * eps)
+        assert np.isclose(grad[i], fd, atol=1e-7)
 
 
 def test_complex_heat_fraction_uses_linear_amplitudes():

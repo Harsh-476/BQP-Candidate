@@ -137,7 +137,7 @@ def make_figures() -> list[str]:
         ax.plot(xs, [np.mean(grouped[x]) for x in xs], "o-", label=f"depth {depth}")
     ax.set_xscale("log", base=2)
     ax.set_xlabel("mesh vertices")
-    ax.set_ylabel("whole-run exact-statevector runtime (s)")
+    ax.set_ylabel("PennyLane default.qubit VQITE runtime (s)")
     ax.grid(alpha=.25)
     ax.legend()
     fig.tight_layout()
@@ -201,6 +201,24 @@ def make_figures() -> list[str]:
     fig.savefig(fig_dir / "alternative_comparison.png", dpi=170)
     plt.close(fig)
     generated.append("alternative_comparison.png")
+
+    decomp = load_rows(data_dir / "hamiltonian_decomposition.csv")
+    fig, axes = plt.subplots(1, 3, figsize=(12, 3.8))
+    labels = [f"{r['beta']}, {r['n_theta']}x{r['n_phi']}" for r in decomp]
+    axes[0].bar(labels, [int(r["pauli_terms"]) for r in decomp])
+    axes[0].set_ylabel("nonzero Pauli terms")
+    axes[1].bar(labels, [float(r["decomposition_seconds"]) for r in decomp])
+    axes[1].set_ylabel("qml.pauli_decompose runtime (s)")
+    axes[2].bar(labels, [float(r["coefficient_l1"]) for r in decomp])
+    axes[2].set_ylabel("sum of absolute coefficients")
+    for ax in axes:
+        ax.tick_params(axis="x", labelrotation=55, labelsize=7)
+        ax.grid(axis="y", alpha=.25)
+    fig.suptitle("PennyLane Pauli Hamiltonian decomposition")
+    fig.tight_layout()
+    fig.savefig(fig_dir / "hamiltonian_decomposition.png", dpi=170)
+    plt.close(fig)
+    generated.append("hamiltonian_decomposition.png")
     return generated
 
 
@@ -213,6 +231,12 @@ def write_report() -> None:
     max_heat = max(float(r["vqite_heat_abs_error"]) for r in final)
     max_norm = max(float(r["vqite_norm_abs_error"]) for r in final)
     max_heat_imag = max(float(r["vqite_heat_imag_abs"]) for r in rows)
+    decomp = load_rows(ROOT / "results" / "data" / "hamiltonian_decomposition.csv")
+    max_pauli_terms = max(int(r["pauli_terms"]) for r in decomp)
+    max_decomp_time = max(float(r["decomposition_seconds"]) for r in decomp)
+    max_decomp_discrepancy = max(float(r["pauli_sparse_abs_difference"]) for r in decomp)
+    max_coefficient = max(float(r["coefficient_max_abs"]) for r in decomp)
+    max_device_executions = max(int(r["pennylane_device_executions"]) for r in final)
     lines = [
         "# Heat on a curved shell: VQITE results",
         "",
@@ -221,14 +245,16 @@ def write_report() -> None:
         "### Method and baseline",
         "The supplied cotangent finite-element package was preserved. `check_package.py` passes all checks, and its eight matrix-exponential reference rows reproduce the shipped CSV within 3.33e-16 maximum absolute difference. The source remains fixed at (4,0,0) for both beta values. At beta=0.2, vertex (theta,phi)=(0,0) is (4.2,0,0), giving initial Gaussian value 0.8007374.",
         "",
-        "The variational model uses amplitude encoding of the unnormalized classical psi0 after normalization, retaining ||psi0|| separately. A NumPy statevector simulates depth-1/2 Ry/Rz/RZZ layers, initialized at zero parameters so the ansatz exactly reproduces the initial state. McLachlan A and C use parameter-shift state derivatives; explicit Euler integrates A theta_dot=-C, and truncated SVD solves the metric system. Norm retention is reconstructed from the energy integral. The alternative is sparse implicit Euler on the unnormalized state.",
+        "PennyLane 0.45.1 on `default.qubit` handles the circuit. A normalized unpadded psi0 is prepared by `qml.StatePrep`; native `qml.RY`, `qml.RZ`, and `qml.IsingZZ` gates form the depth-1/2 ansatz. PennyLane Autograd differentiates the real and imaginary state-QNode outputs; PennyLane parameter-shift differentiates the production `SparseHamiltonian` expectation QNode. The sparse mesh operator was also decomposed with `qml.pauli_decompose`, and its expectation was independently compared with the sparse QNode. A pilot Pauli-sum expectation route was abandoned after a 108-term depth-2 case remained incomplete for about 38 minutes; this was an interrupted pilot, not a reported trajectory runtime. The classical initial vector remains unnormalized; the circuit uses psi0/||psi0|| and the original norm is stored in the experiment CSV. The McLachlan update uses A theta_dot=-C with truncated SVD and explicit Euler. Norm retention is reconstructed from the energy integral. State-preparation synthesis and physical gate cost are idealized and excluded. The alternative is sparse implicit Euler on the unnormalized state.",
         "",
         "### Results and limits",
-        f"The experiment grid covers beta=0,0.2; meshes 8x16 and 16x32 (128 and 512 vertices); depths 1 and 2; dt=0.05; and s=0.1,1. At s=1 the largest observed absolute heat-fraction error is {max_heat:.3g}, and the largest norm-retention error is {max_norm:.3g}. The best combined endpoint case was beta={best['beta']}, mesh={best['n_theta']}x{best['n_phi']}, depth={best['depth']}; its heat and norm absolute errors were {float(best['vqite_heat_abs_error']):.3g} and {float(best['vqite_norm_abs_error']):.3g}. The maximum absolute imaginary component of the heat-fraction ratio over the recorded trajectories is {max_heat_imag:.3g}, so the reported real part can hide a substantial complex-state discrepancy. This grid does not demonstrate reliable accuracy or a computational advantage. The maximum raw metric condition number reaches {worst_cond:.2e}; truncated-SVD solver diagnostics and residuals are retained in the data.",
+        f"The experiment grid covers beta=0,0.2; meshes 8x16 and 16x32 (128 and 512 vertices); depths 1 and 2; dt=0.05; and s=0.1,1. At s=1 the largest observed absolute heat-fraction error is {max_heat:.3g}, and the largest norm-retention error is {max_norm:.3g}. The best combined endpoint case was beta={best['beta']}, mesh={best['n_theta']}x{best['n_phi']}, depth={best['depth']}; its heat and norm absolute errors were {float(best['vqite_heat_abs_error']):.3g} and {float(best['vqite_norm_abs_error']):.3g}. The maximum absolute imaginary component of the heat-fraction ratio over the recorded trajectories is {max_heat_imag:.3g}. The maximum raw metric condition number is {worst_cond:.2e}, and a run required up to {max_device_executions} PennyLane device executions. `qml.pauli_decompose` produced at most {max_pauli_terms} terms, with maximum measured decomposition time {max_decomp_time:.3f}s. This grid does not demonstrate reliable accuracy or a computational advantage.",
         "",
-        "| beta | mesh | depth | s | heat abs. error | norm abs. error | parameters |",
-        "|---:|:---:|---:|---:|---:|---:|---:|",
-        *[f"| {float(r['beta']):.1f} | {r['n_theta']}x{r['n_phi']} | {r['depth']} | 1.0 | {float(r['vqite_heat_abs_error']):.4g} | {float(r['vqite_norm_abs_error']):.4g} | {r['parameters']} |" for r in sorted(final, key=lambda x: (float(x['beta']), int(x['n_theta']), int(x['depth'])))],
+        "| beta | mesh | depth | s | heat abs. error | norm abs. error | params | QML depth* | Pauli terms | runtime (s) |",
+        "|---:|:---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        *[f"| {float(r['beta']):.1f} | {r['n_theta']}x{r['n_phi']} | {r['depth']} | 1.0 | {float(r['vqite_heat_abs_error']):.4g} | {float(r['vqite_norm_abs_error']):.4g} | {r['parameters']} | {r['pennylane_resource_depth_including_stateprep']} | {r['hamiltonian_pauli_terms']} | {float(r['vqite_runtime_seconds']):.3g} |" for r in sorted(final, key=lambda x: (float(x['beta']), int(x['n_theta']), int(x['depth'])))],
+        "",
+        "*PennyLane resource depth includes its ideal StatePrep operation. Ansatz logical depth is also stored separately in the CSV. Runtime is simulator wall time for the recorded VQITE trajectory; it is not circuit depth.",
         "",
         "![Heat fraction trajectories](../results/figures/trajectory_heat.png)",
         "",
@@ -247,12 +273,13 @@ def write_report() -> None:
         "### Reproduction and artifacts",
         "Run `.venv/bin/python scripts/reproduce_all.py` to rerun the experiments, numerical refinements, figures, and this report. The measured summary is `results/data/experiment_summary.csv`; focused time-step checks are in `results/data/timestep_diagnostics.csv`; figures are in `results/figures/`.",
         "",
-        "Focused timestep data show that for beta=0 on 8x16 at s=1, VQITE depth 1 heat absolute error changes from 0.07899 at dt=0.05 to 0.07506 at dt=0.01, while its norm error remains about 0.14865. Implicit Euler heat error falls from 0.02119 at dt=0.1 to 0.00272 at dt=0.0125. Thus the large VQITE discrepancy is mostly ansatz/variational error, not time-step error.",
+        f"Focused timestep data show that for beta=0 on 8x16 at s=1, VQITE depth 1 heat absolute error changes from {next(float(r['heat_abs_error']) for r in refinements if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.05):.5f} at dt=0.05 to {next(float(r['heat_abs_error']) for r in refinements if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.01):.5f} at dt=0.01, while its norm error remains about {next(float(r['norm_abs_error']) for r in refinements if r['method']=='vqite_depth1' and float(r['beta'])==0 and float(r['dt'])==.01):.5f}. Implicit Euler heat error falls from {next(float(r['heat_abs_error']) for r in refinements if r['method']=='implicit_euler' and float(r['beta'])==0 and float(r['dt'])==.1):.5f} at dt=0.1 to {next(float(r['heat_abs_error']) for r in refinements if r['method']=='implicit_euler' and float(r['beta'])==0 and float(r['dt'])==.0125):.5f} at dt=0.0125. This separates timestep refinement from the remaining variational error.",
         "",
         "## Appendix: numerical safeguards and scope",
         "- S symmetry, S sqrt(m)=0, and the smallest four algebraic eigenvalues were checked on each required beta/mesh combination. Smallest eigenvalues are zero to numerical precision and no materially negative eigenvalue was observed.",
         "- Classical area errors against 4 pi^2 R are -4.103% (8x16), -1.040% (16x32), and -0.261% (32x64); the supplied self-check applies its stated 2% and 0.5% tolerances to the latter two meshes.",
-        "- Statevector global-phase-aligned errors, parameter counts, circuit-evaluation counts, runtime, metric rank/condition, and linear residuals are included in the CSV. State preparation is treated as exact input and its physical gate cost is excluded.",
+        "- Global-phase-aligned state errors, parameter counts, PennyLane resource depth, device execution counts, simulator runtime, metric rank/condition, and linear residuals are included in the CSV. State preparation is treated as exact input; synthesis and physical gate cost are excluded.",
+        f"- The Pauli decompositions contain up to {max_pauli_terms} terms (upper bound 16,384 for 7 qubits and 262,144 for 9). Maximum coefficient magnitude is {max_coefficient:.4g}, maximum Pauli-versus-sparse expectation discrepancy is {max_decomp_discrepancy:.3g}, and maximum decomposition time is {max_decomp_time:.3f}s. Process RSS fields are process-wide high-water counters, not isolated allocation measurements.",
         "- Depth 1 and 2 do not necessarily produce monotonic accuracy; more depth adds redundant tangent directions and can worsen conditioning. The PDF does not specify error thresholds, exact depths, step sizes, or cost accounting, so these are documented experimental choices.",
         "- Results are simulator studies, not hardware measurements. No finite-shot sampling, hardware noise, or VQLS was used.",
         "",
@@ -261,6 +288,8 @@ def write_report() -> None:
         "![Runtime](../results/figures/runtime_vs_mesh.png)",
         "",
         "![Metric conditioning and residual](../results/figures/metric_diagnostics.png)",
+        "",
+        "![Hamiltonian decomposition](../results/figures/hamiltonian_decomposition.png)",
     ]
     report_path = ROOT / "docs" / "technical_report.md"
     report_path.parent.mkdir(parents=True, exist_ok=True)

@@ -19,7 +19,8 @@ from shell_reference import X_SRC, quantities
 from bqp.ansatz import HardwareEfficientAnsatz
 from bqp.alternatives import evolve_implicit_euler
 from bqp.integrator import evolve_vqite
-from bqp.state_preparation import amplitude_encode, phase_aligned_error
+from bqp.state_preparation import normalize_initial_amplitudes, phase_aligned_error
+from bqp.operator_representation import decompose_mesh_operator
 
 
 OUT = ROOT / "results"
@@ -33,16 +34,30 @@ MESHES = ((8, 16), (16, 32))
 def main() -> None:
     DATA.mkdir(parents=True, exist_ok=True)
     rows = []
+    decomposition_rows = []
     for beta in (0.0, 0.2):
         for nt, np_ in MESHES:
             X, tri = build_mesh(beta, nt, np_)
             W, m, S = build_operators(X, tri)
             u0, psi0 = initial_state(X, m)
-            phi0, scale, nq = amplitude_encode(psi0)
+            phi0, scale, nq = normalize_initial_amplitudes(psi0)
             assert np.allclose(phi0[:len(psi0)], psi0 / scale)
+            pauli_hamiltonian, decomposition = decompose_mesh_operator(S, phi0, nq)
+            # The decomposition is retained for measurement-cost diagnostics,
+            # while the production VQITE QNode uses sparse S for scalable exact
+            # simulator expectations across every supplied mesh.
+            selected_hamiltonian = None
+            energy_diff_method = "parameter-shift"
+            decomposition["vqite_hamiltonian_representation"] = "PennyLane SparseHamiltonian"
+            decomposition["vqite_energy_diff_method"] = energy_diff_method
+            decomposition.update({"beta": beta, "n_theta": nt, "n_phi": np_})
+            decomposition_rows.append(decomposition)
             for depth in DEPTHS:
-                ansatz = HardwareEfficientAnsatz(phi0, depth)
-                result = evolve_vqite(ansatz, S, np.zeros(ansatz.n_parameters), X, m,
+                ansatz = HardwareEfficientAnsatz(
+                    phi0, depth, S, hamiltonian=selected_hamiltonian,
+                    energy_diff_method=energy_diff_method)
+                resources = ansatz.circuit_resources()
+                result = evolve_vqite(ansatz, np.zeros(ansatz.n_parameters), X, m,
                                       X_SRC, 1.0, DT)
                 classical_states = [expm_multiply(-float(t) * S, psi0) for t in result["times"]]
                 classical_metrics = [quantities(X, m, psi0, v) for v in classical_states]
@@ -69,7 +84,14 @@ def main() -> None:
                     diag = result["diagnostics"][:index]
                     rows.append({
                         "beta": beta, "n_theta": nt, "n_phi": np_, "vertices": len(X),
+                        "classical_initial_state_norm": scale,
                         "qubits": nq, "depth": depth, "parameters": ansatz.n_parameters,
+                        "logical_circuit_depth": resources["logical_gate_depth"],
+                        "pennylane_resource_depth_including_stateprep": resources["pennylane_resource_depth_including_stateprep"],
+                        "circuit_gate_count": resources["gate_count_excluding_stateprep"],
+                        "hamiltonian_pauli_terms": decomposition["pauli_terms"],
+                        "stateprep_cost_included": False,
+                        "hamiltonian_representation": ansatz.hamiltonian_representation,
                         "dt": DT, "steps_to_target": index, "target_s": target,
                         "vqite_heat": vh, "reference_heat": vref_h,
                         "vqite_heat_abs_error": abs(vh-vref_h),
@@ -78,12 +100,12 @@ def main() -> None:
                         "vqite_norm_retention": vn, "reference_norm_retention": vref_n,
                         "vqite_norm_abs_error": abs(vn-vref_n),
                         "vqite_norm_rel_error": abs(vn-vref_n)/abs(vref_n),
-                        "statevector_global_phase_aligned_error": phase_aligned_error(
+                        "pennylane_state_global_phase_aligned_error": phase_aligned_error(
                             classical_states[index]/np.linalg.norm(classical_states[index]),
                             result["states"][index]),
                         "vqite_runtime_seconds": result["runtime_seconds"],
                         "metric_solver": "truncated_svd",
-                        "statevector_circuit_evaluations": (index+1)*(1+2*ansatz.n_parameters),
+                        "pennylane_device_executions": result["device_executions"],
                         "max_mclachlan_residual": max((d["residual"] for d in diag), default=0.0),
                         "max_metric_condition": max((d["condition_number"] for d in diag), default=0.0),
                         "min_metric_rank": min((d["rank"] for d in diag), default=0),
@@ -97,14 +119,22 @@ def main() -> None:
     path = DATA / "experiment_summary.csv"
     with path.open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
-        writer.writeheader()
-        writer.writerows(rows)
+        writer.writeheader(); writer.writerows(rows)
+    decomp_path = DATA / "hamiltonian_decomposition.csv"
+    with decomp_path.open("w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(decomposition_rows[0]), lineterminator="\n")
+        writer.writeheader(); writer.writerows(decomposition_rows)
     metadata = {"dt": DT, "depths": DEPTHS, "meshes": MESHES, "targets": TARGETS,
-                "method": "explicit-Euler McLachlan VQITE; truncated-SVD metric solver",
+                "method": "explicit-Euler PennyLane McLachlan VQITE; truncated-SVD metric solver",
                 "alternative": "implicit Euler on unnormalized state, sparse direct solves",
-                "simulator": "NumPy exact statevector; amplitude preparation cost excluded"}
+                "simulator": "PennyLane default.qubit; ideal qml.StatePrep synthesis cost excluded",
+                "ansatz": "qml.RY, qml.RZ, qml.IsingZZ native PennyLane operations",
+                "state_gradient": "PennyLane Autograd backprop on QNode state real/imag outputs",
+                "energy_gradient": "PennyLane parameter-shift gradient of SparseHamiltonian expectation QNode; Pauli-sum expectation is independently compared",
+                "state_preparation_gate_cost_included": False}
     (DATA / "run_metadata.json").write_text(json.dumps(metadata, indent=2) + "\n")
     print(f"wrote {len(rows)} rows to {path}")
+    print(f"wrote Pauli decomposition diagnostics to {decomp_path}")
     for row in rows:
         print(row["beta"], f'{row["n_theta"]}x{row["n_phi"]}', row["depth"], row["target_s"],
               f'heat_abs={row["vqite_heat_abs_error"]:.4g}',

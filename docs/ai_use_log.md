@@ -21,3 +21,9 @@ The first derivative implementation used the familiar one-half shifted differenc
 An independent test initially multiplied sqrt(m) by u in the numerator, omitting one mass factor compared with the assignment's m_i u_i sum. Re-deriving the relation from psi_i=sqrt(m_i)u_i showed the correct transformed term is sqrt(m_i)psi_i. The test was corrected to compare the original m_i u_i expression directly with the production observable.
 
 No AI-generated result is treated as validation by itself; claims in the report are tied to saved run data and test output.
+
+## Framework correction
+
+After the initial NumPy circuit implementation was complete, the user explicitly required PennyLane as the primary framework and prohibited manual gate/statevector simulation. I replaced the custom gate kernels and ket derivative with PennyLane QNodes using `qml.StatePrep`, native `qml.RY`/`qml.RZ`/`qml.IsingZZ`, Autograd backpropagation for state derivatives, PennyLane parameter-shift for production sparse-Hamiltonian expectations, and `qml.Tracker` for device execution counts. The Pauli-sum expectation and backprop route is independently tested on a small system. NumPy/SciPy remain for the classical mesh, sparse operators, solver algebra, and analysis only.
+
+PennyLane 0.43.1 initially failed to import because the runtime lacked `gast`, and its sparse `qml.pauli_decompose` path failed in the installed version. I upgraded the isolated environment to PennyLane 0.45.1, added its import dependency, and verified sparse decomposition and `default.qubit` QNodes directly before implementation. The project pins the working version.

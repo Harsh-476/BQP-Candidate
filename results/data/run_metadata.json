@@ -18,7 +18,11 @@
     0.1,
     1.0
   ],
-  "method": "explicit-Euler McLachlan VQITE; truncated-SVD metric solver",
+  "method": "explicit-Euler PennyLane McLachlan VQITE; truncated-SVD metric solver",
   "alternative": "implicit Euler on unnormalized state, sparse direct solves",
-  "simulator": "NumPy exact statevector; amplitude preparation cost excluded"
+  "simulator": "PennyLane default.qubit; ideal qml.StatePrep synthesis cost excluded",
+  "ansatz": "qml.RY, qml.RZ, qml.IsingZZ native PennyLane operations",
+  "state_gradient": "PennyLane Autograd backprop on QNode state real/imag outputs",
+  "energy_gradient": "PennyLane parameter-shift gradient of SparseHamiltonian expectation QNode; Pauli-sum expectation is independently compared",
+  "state_preparation_gate_cost_included": false
 }

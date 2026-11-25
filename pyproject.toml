@@ -12,6 +12,8 @@ dependencies = [
   "scipy==1.16.2",
   "matplotlib==3.10.7",
   "reportlab==4.4.4",
+  "pennylane==0.45.1",
+  "gast==0.7.0",
 ]
 
 [project.optional-dependencies]
