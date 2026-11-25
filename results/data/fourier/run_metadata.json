@@ -1,0 +1,46 @@
+{
+  "initial_condition": "B + A*cos(m*theta)*cos(n*phi)",
+  "B": 1.0,
+  "A": 0.5,
+  "m": 2,
+  "n": 3,
+  "meshes": [
+    [
+      8,
+      16
+    ],
+    [
+      16,
+      32
+    ]
+  ],
+  "betas": [
+    0.0,
+    0.2
+  ],
+  "vqite_depths": [
+    1,
+    2
+  ],
+  "oracle_depths": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "target_times": [
+    0.1,
+    1.0
+  ],
+  "dt": 0.05,
+  "framework": "PennyLane",
+  "device": "default.qubit",
+  "shots": null,
+  "oracle_optimizer": "shared PennyLane Adam optimizer helper",
+  "restarts": 3,
+  "max_iterations": 200,
+  "seed": 20261125,
+  "skip_oracle": false,
+  "elapsed_runtime_seconds": 1301.9716929759888,
+  "initial_norm_convention": "classical psi0=sqrt(m)*u0; retain ||psi0|| separately; StatePrep receives psi0/||psi0||"
+}

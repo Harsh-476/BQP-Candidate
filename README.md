@@ -43,4 +43,25 @@ It needs Python 3.9+ with `numpy` and `scipy` only.
 
 ## What is not supplied
 
-No solution algorithm other than the classical `expm_multiply` reference, and no quantum code or circuits.
+The supplied reference package provides the classical `expm_multiply` reference but no variational solver or quantum circuits. Project-level VQITE and its Fourier initial-condition experiment are documented below.
+
+## Initial Conditions: Gaussian vs Fourier
+
+The original experiment uses the fixed Cartesian-source Gaussian defined in `shell_operator.py`; its VQITE runner is `experiments/run_experiments.py`, and the complete Gaussian workflow is `scripts/reproduce_all.py`. Its original outputs remain in `results/data/` and `results/figures/`.
+
+The separate Fourier experiment uses `u0 = B + A cos(m theta) cos(n phi)` with defaults `B=1`, `A=0.5`, `m=2`, and `n=3`. Its implementation is `src/bqp/fourier_initial.py`, and `experiments/run_fourier_experiment.py` reuses the same mesh/operator, PennyLane ansatz, VQITE integrator, classical reference, and oracle diagnostics. The Fourier outputs are kept in `results/data/fourier/` and `results/figures/fourier/`.
+
+Run the experiments independently with:
+
+```bash
+.venv/bin/python scripts/reproduce_all.py
+.venv/bin/python experiments/run_fourier_experiment.py
+```
+
+The Fourier parameters can be changed with `--B`, `--A`, `--m`, and `--n`. After a Fourier run, regenerate the matched Gaussian/Fourier comparison with:
+
+```bash
+.venv/bin/python experiments/run_fourier_experiment.py --comparison-only
+```
+
+The comparison report is `docs/fourier_comparison.md`.

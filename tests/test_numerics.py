@@ -15,6 +15,7 @@ from bqp.operator_representation import decompose_mesh_operator
 from bqp.expressibility import make_fidelity_objective, tangent_projection
 from bqp.observables import heat_fraction, norm_retention_from_energies
 from bqp.state_preparation import normalize_initial_amplitudes, phase_aligned_error
+from bqp.fourier_initial import fourier_initial_condition
 
 
 def test_mesh_periodicity_and_source_geometry():
@@ -200,3 +201,52 @@ def test_implicit_euler_refines_toward_exact_solution():
     coarse = evolve_implicit_euler(S, psi0, X, m, X_SRC, .2, .05)
     fine = evolve_implicit_euler(S, psi0, X, m, X_SRC, .2, .01)
     assert np.linalg.norm(fine["states"][-1] - exact) < np.linalg.norm(coarse["states"][-1] - exact)
+
+
+def test_fourier_initial_condition_values_periodicity_and_positivity():
+    theta, phi, u0 = fourier_initial_condition(8, 16)
+    expected = 1.0 + .5 * np.cos(2 * theta) * np.cos(3 * phi)
+    assert np.allclose(u0, expected)
+    assert u0.min() >= .5 - 1e-14
+    assert np.allclose(1 + .5*np.cos(2*(theta + 2*np.pi))*np.cos(3*phi), u0)
+    assert np.allclose(1 + .5*np.cos(2*theta)*np.cos(3*(phi + 2*np.pi)), u0)
+    _, _, custom = fourier_initial_condition(8, 16, B=2., A=.25, m=1, n=4)
+    assert np.allclose(custom, 2. + .25*np.cos(theta)*np.cos(4*phi))
+
+
+def test_fourier_mass_weighted_state_norm_bookkeeping_and_pennylane_prep():
+    X, triangles = build_mesh(.2, 8, 16)
+    _, masses, S = build_operators(X, triangles)
+    _, _, u0 = fourier_initial_condition(8, 16)
+    psi0 = np.sqrt(masses) * u0
+    phi0, physical_norm, n_qubits = normalize_initial_amplitudes(psi0)
+    assert np.allclose(psi0, np.sqrt(masses) * u0)
+    assert np.isclose(physical_norm**2, np.dot(masses, u0**2))
+    assert np.isclose(np.linalg.norm(phi0), 1.)
+    ansatz = HardwareEfficientAnsatz(phi0, 1, S)
+    encoded = ansatz.state(np.zeros(ansatz.n_parameters))
+    assert np.allclose(encoded, phi0)
+    assert n_qubits == 7 and np.isclose(np.linalg.norm(psi0), physical_norm)
+
+
+def test_fourier_classical_reference_and_surface_energy_identity():
+    X, triangles = build_mesh(0., 8, 16)
+    _, masses, S = build_operators(X, triangles)
+    _, _, u0 = fourier_initial_condition(8, 16)
+    psi0 = np.sqrt(masses) * u0
+    exact0 = evolve(S, psi0, 0.0)
+    exact = evolve(S, psi0, .1)
+    assert np.allclose(exact0, psi0)
+    assert np.linalg.norm(exact) < np.linalg.norm(psi0)
+    u = exact / np.sqrt(masses)
+    assert np.isclose(np.dot(masses, u*u), np.vdot(exact, exact).real)
+
+
+def test_fourier_experiment_preserves_gaussian_reference_implementation():
+    X, triangles = build_mesh(.2, 8, 16)
+    _, masses, _ = build_operators(X, triangles)
+    gaussian_u, gaussian_psi = initial_state(X, masses)
+    assert np.isclose(gaussian_u[0], np.exp(-.2**2 / (2*.3**2)))
+    assert np.allclose(gaussian_psi, np.sqrt(masses) * gaussian_u)
+    reference_csv = __import__("pathlib").Path(__file__).resolve().parents[1] / "reference_values.csv"
+    assert len(reference_csv.read_text().splitlines()) == 9
