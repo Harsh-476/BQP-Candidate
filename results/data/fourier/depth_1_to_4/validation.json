@@ -1,0 +1,20 @@
+{
+  "parameter_counts_pass": true,
+  "zero_parameter_initial_state_preservation_pass": true,
+  "vqite_and_reference_state_checks_pass": true,
+  "oracle_state_normalization_pass": true,
+  "physical_norm_energy_bookkeeping_pass": true,
+  "heat_fraction_imaginary_finite": true,
+  "max_abs_vqite_heat_fraction_imaginary_part": 0.5422903929468446,
+  "fixed_cartesian_source": [
+    4.0,
+    0.0,
+    0.0
+  ],
+  "fixed_source_geometry_convention_pass": true,
+  "parameter_cases_checked": 48,
+  "zero_parameter_cases_checked": 16,
+  "normalized_states_checked": 48,
+  "oracle_states_checked": 48,
+  "classical_initial_norms_retained": true
+}

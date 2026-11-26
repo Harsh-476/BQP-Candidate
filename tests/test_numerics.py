@@ -223,10 +223,12 @@ def test_fourier_mass_weighted_state_norm_bookkeeping_and_pennylane_prep():
     assert np.allclose(psi0, np.sqrt(masses) * u0)
     assert np.isclose(physical_norm**2, np.dot(masses, u0**2))
     assert np.isclose(np.linalg.norm(phi0), 1.)
-    ansatz = HardwareEfficientAnsatz(phi0, 1, S)
-    encoded = ansatz.state(np.zeros(ansatz.n_parameters))
-    assert np.allclose(encoded, phi0)
     assert n_qubits == 7 and np.isclose(np.linalg.norm(psi0), physical_norm)
+    for depth in (1, 2, 3, 4):
+        ansatz = HardwareEfficientAnsatz(phi0, depth, S)
+        assert ansatz.n_parameters == 21 * depth
+        encoded = ansatz.state(np.zeros(ansatz.n_parameters))
+        assert np.allclose(encoded, phi0)
 
 
 def test_fourier_classical_reference_and_surface_energy_identity():

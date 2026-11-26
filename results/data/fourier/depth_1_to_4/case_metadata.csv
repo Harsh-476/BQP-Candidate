@@ -1,0 +1,5 @@
+beta,n_theta,n_phi,initial_condition,B,A,m,n,initial_state_norm,qubits,vertices,classical_runtime_seconds,classical_reference_reused,total_case_runtime_seconds
+0.0,8,16,B + A*cos(m*theta)*cos(n*phi),1.0,0.5,2,3,10.985164911494746,7,128,0.0044268589990679175,True,192.53766734199598
+0.0,16,32,B + A*cos(m*theta)*cos(n*phi),1.0,0.5,2,3,11.159270811783204,9,512,0.006514711014460772,True,871.0590539969853
+0.2,8,16,B + A*cos(m*theta)*cos(n*phi),1.0,0.5,2,3,11.186554221627198,7,128,0.003199113009031862,True,185.26590008701896
+0.2,16,32,B + A*cos(m*theta)*cos(n*phi),1.0,0.5,2,3,11.492028352319776,9,512,0.009744756011059508,True,822.1092485570116
