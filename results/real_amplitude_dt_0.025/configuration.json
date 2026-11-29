@@ -1,0 +1,47 @@
+{
+  "experiment": "Real-Amplitude Gaussian VQITE timestep refinement",
+  "ansatz": "RealAmplitudeHardwareEfficientAnsatz, depth=1; qml.StatePrep, 3n RY rotations and fixed open-chain even/odd CNOT brickwork plus inverse compensation",
+  "source_cartesian": [
+    4.0,
+    0.0,
+    0.0
+  ],
+  "gaussian_width": 0.3,
+  "beta_values": [
+    0.0,
+    0.2
+  ],
+  "meshes": [
+    [
+      8,
+      16
+    ],
+    [
+      16,
+      32
+    ]
+  ],
+  "s_interval": [
+    0.0,
+    1.0
+  ],
+  "timestep": 0.025,
+  "integration_steps": 40,
+  "integrator": "explicit Euler",
+  "metric_solver": "truncated_svd",
+  "rcond": 1e-10,
+  "regularization": 1e-08,
+  "simulator": "PennyLane default.qubit",
+  "shots": null,
+  "classical_reference": "scipy.sparse.linalg.expm_multiply(-s*S, psi0)",
+  "environment": {
+    "python": "3.12.16",
+    "numpy": "2.3.3",
+    "scipy": "1.16.2",
+    "pennylane": "0.45.1"
+  },
+  "commands": [
+    "MPLCONFIGDIR=.matplotlib-cache PYTHONUNBUFFERED=1 .venv/bin/python experiments/run_real_amplitude_dt_refinement.py",
+    "MPLCONFIGDIR=.matplotlib-cache .venv/bin/python experiments/run_real_amplitude_dt_refinement.py --reanalyze-saved"
+  ]
+}

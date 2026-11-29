@@ -1,0 +1,36 @@
+experiment,ansatz,beta,mesh,timestep,result_location
+Supplied classical Gaussian reference,None (SciPy expm_multiply),0.0,8x16,matrix exponential,reference_values.csv; shell_reference.py
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 1",0.0,8x16,"0.05; targets s=0.1,1.0",results/data/trajectory_b0_8x16_d1.npz; results/data/experiment_summary.csv
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 2",0.0,8x16,"0.05; targets s=0.1,1.0",results/data/trajectory_b0_8x16_d2.npz; results/data/experiment_summary.csv
+Gaussian oracle and tangent-space study,Hardware-efficient oracle depths 1-4,0.0,8x16,"independent targets s=0.1,0.5,1.0",results/data/oracle_expressibility.csv; results/data/oracle_restarts.csv; results/data/oracle_polish.csv; docs/expressibility_report.md
+Real-amplitude Gaussian VQITE,"RY/CNOT real-amplitude hardware-efficient, depth 1",0.0,8x16,0.05; s=0..1,results/data/real_amplitude_summary.csv; results/data/real_amplitude_time_series.csv; results/data/real_amplitude_trajectory_*.npz; results/figures/real_amplitude_*.png
+Real-amplitude timestep refinement,"Same real-amplitude hardware-efficient, depth 1",0.0,8x16,0.025; 40 steps on s=0..1,results/real_amplitude_dt_0.025/
+Fourier VQITE baseline,Hardware-efficient depths 1-2,0.0,8x16,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/vqite_summary.csv; results/data/fourier/trajectory_*.npz
+Fourier VQITE depth study,Hardware-efficient depths 1-4,0.0,8x16,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/depth_1_to_4/vqite_results.csv; results/data/fourier/depth_1_to_4/trajectory_*.npz
+Supplied classical Gaussian reference,None (SciPy expm_multiply),0.0,16x32,matrix exponential,reference_values.csv; shell_reference.py
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 1",0.0,16x32,"0.05; targets s=0.1,1.0",results/data/trajectory_b0_16x32_d1.npz; results/data/experiment_summary.csv
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 2",0.0,16x32,"0.05; targets s=0.1,1.0",results/data/trajectory_b0_16x32_d2.npz; results/data/experiment_summary.csv
+Gaussian oracle and tangent-space study,Hardware-efficient oracle depths 1-4,0.0,16x32,"independent targets s=0.1,0.5,1.0",results/data/oracle_expressibility.csv; results/data/oracle_restarts.csv; results/data/oracle_polish.csv; docs/expressibility_report.md
+Real-amplitude Gaussian VQITE,"RY/CNOT real-amplitude hardware-efficient, depth 1",0.0,16x32,0.05; s=0..1,results/data/real_amplitude_summary.csv; results/data/real_amplitude_time_series.csv; results/data/real_amplitude_trajectory_*.npz; results/figures/real_amplitude_*.png
+Real-amplitude timestep refinement,"Same real-amplitude hardware-efficient, depth 1",0.0,16x32,0.025; 40 steps on s=0..1,results/real_amplitude_dt_0.025/
+Fourier VQITE baseline,Hardware-efficient depths 1-2,0.0,16x32,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/vqite_summary.csv; results/data/fourier/trajectory_*.npz
+Fourier VQITE depth study,Hardware-efficient depths 1-4,0.0,16x32,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/depth_1_to_4/vqite_results.csv; results/data/fourier/depth_1_to_4/trajectory_*.npz
+Supplied classical Gaussian reference,None (SciPy expm_multiply),0.2,8x16,matrix exponential,reference_values.csv; shell_reference.py
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 1",0.2,8x16,"0.05; targets s=0.1,1.0",results/data/trajectory_b0.2_8x16_d1.npz; results/data/experiment_summary.csv
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 2",0.2,8x16,"0.05; targets s=0.1,1.0",results/data/trajectory_b0.2_8x16_d2.npz; results/data/experiment_summary.csv
+Gaussian oracle and tangent-space study,Hardware-efficient oracle depths 1-4,0.2,8x16,"independent targets s=0.1,0.5,1.0",results/data/oracle_expressibility.csv; results/data/oracle_restarts.csv; results/data/oracle_polish.csv; docs/expressibility_report.md
+Real-amplitude Gaussian VQITE,"RY/CNOT real-amplitude hardware-efficient, depth 1",0.2,8x16,0.05; s=0..1,results/data/real_amplitude_summary.csv; results/data/real_amplitude_time_series.csv; results/data/real_amplitude_trajectory_*.npz; results/figures/real_amplitude_*.png
+Real-amplitude timestep refinement,"Same real-amplitude hardware-efficient, depth 1",0.2,8x16,0.025; 40 steps on s=0..1,results/real_amplitude_dt_0.025/
+Fourier VQITE baseline,Hardware-efficient depths 1-2,0.2,8x16,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/vqite_summary.csv; results/data/fourier/trajectory_*.npz
+Fourier VQITE depth study,Hardware-efficient depths 1-4,0.2,8x16,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/depth_1_to_4/vqite_results.csv; results/data/fourier/depth_1_to_4/trajectory_*.npz
+Supplied classical Gaussian reference,None (SciPy expm_multiply),0.2,16x32,matrix exponential,reference_values.csv; shell_reference.py
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 1",0.2,16x32,"0.05; targets s=0.1,1.0",results/data/trajectory_b0.2_16x32_d1.npz; results/data/experiment_summary.csv
+Baseline hardware-efficient Gaussian VQITE,"RY/RZ/IsingZZ hardware-efficient, depth 2",0.2,16x32,"0.05; targets s=0.1,1.0",results/data/trajectory_b0.2_16x32_d2.npz; results/data/experiment_summary.csv
+Gaussian oracle and tangent-space study,Hardware-efficient oracle depths 1-4,0.2,16x32,"independent targets s=0.1,0.5,1.0",results/data/oracle_expressibility.csv; results/data/oracle_restarts.csv; results/data/oracle_polish.csv; docs/expressibility_report.md
+Real-amplitude Gaussian VQITE,"RY/CNOT real-amplitude hardware-efficient, depth 1",0.2,16x32,0.05; s=0..1,results/data/real_amplitude_summary.csv; results/data/real_amplitude_time_series.csv; results/data/real_amplitude_trajectory_*.npz; results/figures/real_amplitude_*.png
+Real-amplitude timestep refinement,"Same real-amplitude hardware-efficient, depth 1",0.2,16x32,0.025; 40 steps on s=0..1,results/real_amplitude_dt_0.025/
+Fourier VQITE baseline,Hardware-efficient depths 1-2,0.2,16x32,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/vqite_summary.csv; results/data/fourier/trajectory_*.npz
+Fourier VQITE depth study,Hardware-efficient depths 1-4,0.2,16x32,"0.05; targets s=0.1,0.5,1.0",results/data/fourier/depth_1_to_4/vqite_results.csv; results/data/fourier/depth_1_to_4/trajectory_*.npz
+All-to-all connectivity oracle alternative,RY/RZ/IsingZZ all-to-all depths 1-4,0.2,16x32,"oracle targets s=0.5,1.0",results/data/alternative_ansatz_*.csv; results/data/alternative_ansatz_metadata.json
+Sparse operator Pauli decomposition diagnostic,PennyLane SparseHamiltonian / Pauli decomposition,"0.0,0.2","8x16,16x32",not applicable,results/data/hamiltonian_decomposition.csv; results/figures/hamiltonian_decomposition.png
+Classical vs VQITE and timestep diagnostics,Hardware-efficient VQITE and implicit Euler,"0.0,0.2","8x16,16x32",0.05 plus focused refinements,results/data/timestep_diagnostics.csv; results/data/experiment_summary.csv

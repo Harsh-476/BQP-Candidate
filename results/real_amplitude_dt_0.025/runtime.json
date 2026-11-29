@@ -1,0 +1,54 @@
+{
+  "runtime_scope": "evolve_vqite only; post-run tangent analysis is excluded",
+  "device_execution_scope": "integrator executions and total including post-run tangent-derivative QNodes",
+  "configurations": [
+    {
+      "beta": "0.0",
+      "n_theta": "8",
+      "n_phi": "16",
+      "steps": "40",
+      "runtime_seconds": "43.5",
+      "integrator_device_executions": "1927",
+      "all_device_executions_including_tangent": "2009",
+      "max_tangent_projection_error": "0.866701098473709",
+      "max_abs_heat_fraction_imaginary": "0.0",
+      "max_abs_temperature_imaginary": "0.0"
+    },
+    {
+      "beta": "0.0",
+      "n_theta": "16",
+      "n_phi": "32",
+      "steps": "40",
+      "runtime_seconds": "230.6",
+      "integrator_device_executions": "2419",
+      "all_device_executions_including_tangent": "2501",
+      "max_tangent_projection_error": "0.9108836342285193",
+      "max_abs_heat_fraction_imaginary": "0.0",
+      "max_abs_temperature_imaginary": "0.0"
+    },
+    {
+      "beta": "0.2",
+      "n_theta": "8",
+      "n_phi": "16",
+      "steps": "40",
+      "runtime_seconds": "48.3",
+      "integrator_device_executions": "1927",
+      "all_device_executions_including_tangent": "2009",
+      "max_tangent_projection_error": "0.8773884756513147",
+      "max_abs_heat_fraction_imaginary": "0.0",
+      "max_abs_temperature_imaginary": "0.0"
+    },
+    {
+      "beta": "0.2",
+      "n_theta": "16",
+      "n_phi": "32",
+      "steps": "40",
+      "runtime_seconds": "239.2",
+      "integrator_device_executions": "2419",
+      "all_device_executions_including_tangent": "2501",
+      "max_tangent_projection_error": "0.9045928819100494",
+      "max_abs_heat_fraction_imaginary": "0.0",
+      "max_abs_temperature_imaginary": "0.0"
+    }
+  ]
+}

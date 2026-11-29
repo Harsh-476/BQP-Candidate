@@ -1,5 +1,5 @@
-# BQP curved-shell VQITE project
+# Project notes (legacy overview)
 
-This project retains the supplied reference package unchanged and adds a PennyLane VQITE study on `default.qubit`, an implicit-Euler comparison, automated tests, and reproducible plots. NumPy/SciPy handle the classical geometry, sparse operators, reference solution, and data analysis; PennyLane handles state preparation, gates, QNodes, state derivatives, Hamiltonian expectations, and expectation gradients.
+The current project overview and researcher setup instructions are maintained in the root [README.md](README.md). This file is retained to preserve its original tracked location and history.
 
-See `docs/reproducibility.md` for environment setup and commands, `docs/methodology.md` for method details, `docs/technical_report.md` for the primary study, and `docs/expressibility_report.md` for oracle ansatz fits, tangent-space diagnostics, and the separation of endpoint representation from VQITE trajectory error. The original supplied `README.md` remains unchanged.
+The supplied classical mesh/reference package remains in `shell_mesh.py`, `shell_operator.py`, and `shell_reference.py`. Project VQITE code is in `src/bqp/`; experiment and validation entry points are in `experiments/` and `scripts/`. See `docs/reproducibility.md` for pinned environment versions and commands.

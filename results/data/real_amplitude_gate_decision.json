@@ -1,0 +1,6 @@
+{
+  "all_metric_checks_pass": true,
+  "improves_vs_ansatz1_in_all_four_cases": true,
+  "trajectory_permitted": true,
+  "criterion": "all four matched-budget initial tangent errors strictly lower than Ansatz 1 depth 1, with valid circuit/metric checks"
+}

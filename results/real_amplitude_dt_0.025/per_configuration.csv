@@ -1,0 +1,5 @@
+beta,n_theta,n_phi,steps,runtime_seconds,integrator_device_executions,all_device_executions_including_tangent,max_tangent_projection_error,max_abs_heat_fraction_imaginary,max_abs_temperature_imaginary
+0.0,8,16,40,43.5,1927,2009,0.866701098473709,0.0,0.0
+0.0,16,32,40,230.6,2419,2501,0.9108836342285193,0.0,0.0
+0.2,8,16,40,48.3,1927,2009,0.8773884756513147,0.0,0.0
+0.2,16,32,40,239.2,2419,2501,0.9045928819100494,0.0,0.0
