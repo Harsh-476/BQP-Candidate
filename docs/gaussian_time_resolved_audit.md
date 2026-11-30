@@ -4,7 +4,7 @@
 
 This audit reruns the eight Gaussian configurations only: beta 0 and 0.2, meshes 8x16 and 16x32, depths 1 and 2, with the existing PennyLane hardware-efficient ansatz, `dt=0.05`, and `s=0..1`. It uses the supplied mesh/operator/initial-state implementation, `expm_multiply` for the independent classical reference, and the production `metric_and_force` and truncated-SVD `solve_metric` (`rcond=1e-10`). The ansatz, equations, integrator, source, and reference were not changed. The fixed Cartesian source convention remains that of the existing code.
 
-Prior saved trajectories did not include the per-step PennyLane parameter derivatives, metric, force, or singular values needed for the direction audit. Therefore these eight Gaussian cases were recomputed to collect those diagnostics; prior results and supplied reference files were not overwritten. No Fourier case was run.
+Prior saved trajectories did not include the per-step PennyLane parameter derivatives, metric, force, or singular values needed for the direction audit. Therefore these eight Gaussian cases were recomputed to collect those diagnostics; prior results and supplied reference files were not overwritten.
 
 The script is [gaussian_time_resolved_audit.py](../experiments/gaussian_time_resolved_audit.py). It produces the requested three time-series CSVs and six figures under `results/`. Metadata, including runtimes, parameter/qubit counts, seed, solver, and cutoff, is in `results/data/gaussian_time_resolved_metadata.csv`.
 

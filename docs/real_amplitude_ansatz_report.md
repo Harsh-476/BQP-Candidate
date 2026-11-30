@@ -2,7 +2,7 @@
 
 ## Scientific scope
 
-All four configurations used the existing Gaussian initial state, fixed source `(4, 0, 0)`, mesh masses/order, sparse operator, and SciPy matrix-exponential reference. The evolution variable is `s`, with `ds=0.05` through `s=1`. The real-valued heat-fraction observable is unchanged. No Fourier initial condition or result was used.
+All four configurations used the existing Gaussian initial state, fixed source `(4, 0, 0)`, mesh masses/order, sparse operator, and SciPy matrix-exponential reference. The evolution variable is `s`, with `ds=0.05` through `s=1`. The real-valued heat-fraction observable is unchanged.
 
 ## Circuit
 

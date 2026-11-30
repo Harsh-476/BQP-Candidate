@@ -2,7 +2,6 @@
 
 ## Scope and pre-cleanup audit
 
-Cleanup was scoped to the rejected `HamiltonianInspiredAnsatz` implementation and its Gaussian comparison outputs. The source was untracked before this cleanup. The project’s tracked main reports, reproducibility files, reference package, original experiment results, and Fourier directories are outside the deletion list.
 
 Before deletion, the following exact files were identified as exclusively associated with the rejected Ansatz 2 and recorded for removal:
 
@@ -47,7 +46,6 @@ These files contain reusable Ansatz 1 rows as well as failed Ansatz 2 rows. They
 - `results/data/gaussian_ansatz_initial_direction.csv`
 - `results/data/gaussian_ansatz_derivative_validation.csv`
 
-The standalone Ansatz 1 Gaussian results, the time-resolved Gaussian audit and report, and the Ansatz 1 cutoff sensitivity outputs are preserved. The historical comparison report at `docs/technical_report.md`, the generated main PDF, `docs/reproducibility.md`, the reconstruction audit, and all tracked files are preserved. No Fourier file is part of this cleanup.
 
 ## Cleanup completed
 
@@ -57,7 +55,6 @@ The exact removal list above was verified path-by-path before deletion. After cl
 - Mixed diagnostic tables were retained with 8/12 initial-summary rows, 8/24 initial-direction rows, and 9/18 derivative-validation rows; only A1 rows remain.
 - Searches for imports/references to the deleted implementation and experiment entry points returned no matches outside this cleanup log.
 - Existing suite after cleanup: 27 passed; after adding the Real-Amplitude ansatz tests, the full suite contains 29 tests (final run recorded with this task).
-- Tracked main reports, reproducibility docs, reconstruction audit, original results, and Fourier files were preserved.
 
 The zero-angle conflict was resolved by the user-selected construction: append inverse CNOT layers in reverse order after each fixed-entangler block. The core block and the appended inverse network cancel at zero trainable angles, preserving the fixed entanglers and the required initial-state reconstruction. This choice is implemented and evaluated in `src/bqp/real_amplitude_ansatz.py` and documented in `docs/real_amplitude_ansatz_report.md`.
 

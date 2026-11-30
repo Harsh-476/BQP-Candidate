@@ -4,7 +4,7 @@
 
 Gaussian-only; β=0 and 0.2; meshes 8×16 and 16×32; s∈[0,1]; Δs=0.025 (40 explicit-Euler steps). The existing one-block Real-Amplitude Hardware-Efficient Ansatz, PennyLane `default.qubit` with analytic shots (`shots=None`), `qml.StatePrep`, fixed source `(4,0,0)`, McLachlan equations, truncated-SVD `rcond=1e-10`, and regularization `1e-8` were unchanged. The same sparse classical operator and `scipy.sparse.linalg.expm_multiply(-s*S, psi0)` reference were used at all 41 common times. Existing Δs=0.05 CSV/NPZ results were read for comparison and not rerun or overwritten.
 
-Zero-angle reconstruction remains exact to floating-point precision; the normalized initial state and circuit design are the same as baseline. The 7-qubit circuit has 21 parameters and 33 gates (RY+CNOT, excluding idealized StatePrep); the 9-qubit circuit has 27 parameters and 43 gates. No Fourier experiment ran.
+Zero-angle reconstruction remains exact to floating-point precision; the normalized initial state and circuit design are the same as baseline. The 7-qubit circuit has 21 parameters and 33 gates (RY+CNOT, excluding idealized StatePrep); the 9-qubit circuit has 27 parameters and 43 gates.
 
 Norm retention uses the existing trapezoidal energy reconstruction. Heat fraction is reported as the real part with its imaginary residual retained in the time-series CSV. Temperature error is the relative mass-weighted physical-field L2 norm. Circuit evaluations in the per-configuration table include integrator and tangent-derivative QNode executions; runtime is the integrator runtime and excludes post-run tangent analysis.
 
